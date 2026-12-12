@@ -307,6 +307,7 @@ Accepts environment overrides:
 ├── scripts/                    Local PG test server helpers
 ├── bench/                      Row decoding profiler
 ├── examples/                   Runnable examples
+├── CONTRIBUTING.md             PR checklist and decode perf guardrails
 ├── ROADMAP.md                  Planned architecture steps
 └── CHANGELOG.md                Release history
 ```
@@ -343,11 +344,14 @@ Accepts environment overrides:
 
 ## 🤝 Contributing
 
-Contributions are welcome. Before sending changes:
+Contributions are welcome — see **[CONTRIBUTING.md](CONTRIBUTING.md)** for the full checklist.
 
-- run `make test`
-- if you change the local PostgreSQL test harness, also run `make test-local-pg`, `make test-local-pg-md5`, and `make test-local-pg-scram`
-- keep changes aligned with the module split (see [Architecture](#️-architecture))
+In short:
+
+- run `make test` and `make test-local-pg` for driver changes
+- if you change auth or the test harness, also run `make test-local-pg-md5` and `make test-local-pg-scram`
+- keep the [module split](#️-architecture)
+- changes to **`pg_protocol` read/UTF-8** or **`pg_types` row decoders** must run `make profile-row-decode` on `utf8_text` + `narrow_ints` (details in CONTRIBUTING.md)
 
 ---
 
