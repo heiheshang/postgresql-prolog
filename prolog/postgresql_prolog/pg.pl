@@ -35,6 +35,7 @@
 :- use_module(library(postgresql_prolog/pg_prepared)).
 :- use_module(library(postgresql_prolog/pg_protocol)).
 :- use_module(library(postgresql_prolog/pg_session)).
+:- use_module(library(postgresql_prolog/pg_query_result)).
 :- use_module(library(postgresql_prolog/pg_types)).
 
 :- meta_predicate pg_transaction(+, 0).
@@ -296,74 +297,11 @@ throw_context_error(Context, Fields) :-
     throw(error(Error, _)).
 
 handle_simple_query_response(Msgs, Result) :-
-    (   last_result_segment(Msgs, Segment)
-    ->  handle_result_segment(Segment, Result)
-    ;   Result = unknown(Msgs)
-    ).
-
-handle_result_segment(Segment, error(Fields)) :-
-    member(error-Bytes, Segment),
-    !,
-    parse_error_fields(Bytes, Fields).
-handle_result_segment(Segment, data(Cols, Rows)) :-
-    last_result_row_desc(Segment, DescBytes),
-    !,
-    parse_row_description(DescBytes, Cols),
-    extract_data(Cols, Segment, Rows).
-handle_result_segment(Segment, ok(Tag)) :-
-    last_cmd_complete(Segment, CmdBytes),
-    !,
-    parse_command_complete(CmdBytes, Tag).
-handle_result_segment(Segment, ok) :-
-    member(empty-_, Segment).
+    query_result_from_messages(Msgs, Result).
 
 extract_result_rows(Cols, Msgs, Rows) :-
     last_result_segment(Msgs, Segment),
     extract_data(Cols, Segment, Rows).
-
-take_until_terminal([], []).
-take_until_terminal([Message|_], [Message]) :-
-    result_terminal_message(Message),
-    !.
-take_until_terminal([Message|Messages], [Message|Rest]) :-
-    take_until_terminal(Messages, Rest).
-
-last_result_row_desc(Msgs, DescBytes) :-
-    member(row_desc-DescBytes, Msgs).
-
-last_cmd_complete(Msgs, CmdBytes) :-
-    member(cmd_complete-CmdBytes, Msgs).
-
-last_result_segment(Msgs, Segment) :-
-    last_result_segment(Msgs, none, Segment).
-
-last_result_segment([], none, _) :-
-    fail.
-last_result_segment([], Segment, Segment).
-last_result_segment([Message|Messages], _Current, Segment) :-
-    result_segment_start(Message),
-    !,
-    take_until_terminal([Message|Messages], Next),
-    drop_result_messages([Message|Messages], Remaining),
-    last_result_segment(Remaining, Next, Segment).
-last_result_segment([_|Messages], Current, Segment) :-
-    last_result_segment(Messages, Current, Segment).
-
-result_segment_start(row_desc-_).
-result_segment_start(cmd_complete-_).
-result_segment_start(error-_).
-result_segment_start(empty-_).
-
-result_terminal_message(cmd_complete-_).
-result_terminal_message(error-_).
-result_terminal_message(empty-_).
-
-drop_result_messages([], []).
-drop_result_messages([Message|Messages], Messages) :-
-    result_terminal_message(Message),
-    !.
-drop_result_messages([_|Messages], Remaining) :-
-    drop_result_messages(Messages, Remaining).
 
 get_connection_stream(pg_conn(Stream, _, _, _, _, _), Stream).
 get_connection_stream(Stream, Stream) :-

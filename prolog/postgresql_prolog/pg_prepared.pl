@@ -11,6 +11,7 @@
 :- use_module(library(postgresql_prolog/pg_protocol)).
 :- use_module(library(postgresql_prolog/pg_session)).
 :- use_module(library(postgresql_prolog/pg_types)).
+:- use_module(library(postgresql_prolog/pg_query_result)).
 
 /** <module> PostgreSQL prepared-query helpers.
 
@@ -128,20 +129,7 @@ ensure_prepare_success(Msgs) :-
     ).
 
 handle_query_response(Msgs, Result) :-
-    (   member(error-Bytes, Msgs)
-    ->  parse_error_fields(Bytes, Fields),
-        Result = error(Fields)
-    ;   member(row_desc-DescBytes, Msgs)
-    ->  parse_row_description(DescBytes, Cols),
-        extract_data(Cols, Msgs, Rows),
-        Result = data(Cols, Rows)
-    ;   member(cmd_complete-CmdBytes, Msgs)
-    ->  parse_command_complete(CmdBytes, Tag),
-        Result = ok(Tag)
-    ;   member(empty-_, Msgs)
-    ->  Result = ok
-    ;   Result = unknown(Msgs)
-    ).
+    query_result_from_messages(Msgs, Result).
 
 get_connection_stream(pg_conn(Stream, _, _, _, _, _), Stream).
 get_connection_stream(Stream, Stream) :-
