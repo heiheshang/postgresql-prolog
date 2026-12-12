@@ -211,8 +211,8 @@ read_message(Stream, Msg) :-
     ->  throw(error(unexpected_eof, _))
     ;   true
     ),
-    read_n_bytes(Stream, 4, LenBytes),
-    bytes_integer32(LenBytes, Len),
+    read_n_bytes(Stream, 4, [B3, B2, B1, B0]),
+    Len is (B3 << 24) + (B2 << 16) + (B1 << 8) + B0,
     (   Len < 4
     ->  throw(error(protocol_error(invalid_message_length(Len)), _))
     ;   true
@@ -338,7 +338,27 @@ parse_row_description(Bytes, Columns) :-
     once(phrase(row_description(Columns), Bytes)).
 
 parse_data_row(Bytes, Values) :-
-    once(phrase(data_row(Values), Bytes)).
+    Bytes = [F1, F0 | Rest],
+    NumFields is (F1 << 8) + F0,
+    parse_data_row_fields(NumFields, Rest, Values),
+    !.
+
+parse_data_row_fields(0, [], []) :- !.
+parse_data_row_fields(0, _, _) :-
+    throw(error(protocol_error(trailing_data_row_bytes), _)).
+parse_data_row_fields(N, Bytes, [Value | Values]) :-
+    N > 0,
+    parse_data_row_field(Bytes, Value, Rest),
+    N1 is N - 1,
+    parse_data_row_fields(N1, Rest, Values).
+
+parse_data_row_field([255, 255, 255, 255 | Rest], null, Rest) :- !.
+parse_data_row_field([B3, B2, B1, B0 | Rest0], data(ValueBytes), Rest) :-
+    Len is (B3 << 24) + (B2 << 16) + (B1 << 8) + B0,
+    Len =\= 4294967295,
+    length(ValueBytes, Len),
+    phrase(bytes(ValueBytes), Rest0, Rest),
+    !.
 
 parse_copy_column_formats(0, []) -->
     [].
@@ -588,30 +608,6 @@ row_description_column(col{
     int16be(TypeSize),
     int32be(TypeMod),
     int16be(Format).
-
-data_row(Values) -->
-    int16be(NumFields),
-    data_row_values(NumFields, Values).
-
-data_row_values(0, []) -->
-    [].
-data_row_values(N, [Value|Values]) -->
-    data_row_value(Value),
-    { N1 is N - 1 },
-    data_row_values(N1, Values).
-
-data_row_value(Value) -->
-    [B3, B2, B1, B0],
-    data_row_value_dispatch(B3, B2, B1, B0, Value).
-
-data_row_value_dispatch(255, 255, 255, 255, null) -->
-    [].
-data_row_value_dispatch(B3, B2, B1, B0, data(ValueBytes)) -->
-    { Length is (B3 << 24) + (B2 << 16) + (B1 << 8) + B0,
-      Length =\= 4294967295,
-      length(ValueBytes, Length)
-    },
-    bytes(ValueBytes).
 
 copy_response(Format, ColumnFormats) -->
     copy_format_byte(Format),
