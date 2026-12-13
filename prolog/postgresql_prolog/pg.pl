@@ -34,6 +34,7 @@
 :- use_module(library(postgresql_prolog/pg_copy), []).
 :- use_module(library(postgresql_prolog/pg_prepared)).
 :- use_module(library(postgresql_prolog/pg_protocol)).
+:- use_module(library(postgresql_prolog/pg_connection)).
 :- use_module(library(postgresql_prolog/pg_session)).
 :- use_module(library(postgresql_prolog/pg_query_result)).
 :- use_module(library(postgresql_prolog/pg_types)).
@@ -298,10 +299,6 @@ handle_simple_query_response(Msgs, Result) :-
 extract_result_rows(Cols, Msgs, Rows) :-
     last_result_segment(Msgs, Segment),
     extract_data(Cols, Segment, Rows).
-
-get_connection_stream(pg_conn(Stream, _, _, _, _, _), Stream).
-get_connection_stream(Stream, Stream) :-
-    is_stream(Stream).
 
 text_chars(Text, Chars) :-
     (   string(Text)

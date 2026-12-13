@@ -373,8 +373,7 @@ byte_value(Byte) :-
 
 extract_data(Cols, Msgs, Rows) :-
     columns_decoders(Cols, Decoders),
-    extract_data_rows(Msgs, Decoders, [], RevRows),
-    reverse(RevRows, Rows).
+    extract_data_rows(Msgs, Decoders, Rows).
 
 columns_decoders([], []).
 columns_decoders([Col|Cols], [Decoder|Decoders]) :-
@@ -389,14 +388,14 @@ decode_field(Decoder, data(Bytes), Value) :-
     decode_value(Decoder, Text, Value).
 decode_field(_, null, null).
 
-extract_data_rows([], _, Rows, Rows).
-extract_data_rows([data_row-Bytes|Msgs], Decoders, Rows0, Rows) :-
+extract_data_rows([], _, []).
+extract_data_rows([data_row-Bytes|Msgs], Decoders, [Row|Rows]) :-
     !,
     parse_data_row(Bytes, Data),
     decode_row(Decoders, Data, Row),
-    extract_data_rows(Msgs, Decoders, [Row|Rows0], Rows).
-extract_data_rows([_|Msgs], Decoders, Rows0, Rows) :-
-    extract_data_rows(Msgs, Decoders, Rows0, Rows).
+    extract_data_rows(Msgs, Decoders, Rows).
+extract_data_rows([_|Msgs], Decoders, Rows) :-
+    extract_data_rows(Msgs, Decoders, Rows).
 
 decode_fields([], [], []).
 decode_fields([Decoder|Decoders], [Value|Values], [Decoded|DecodedValues]) :-

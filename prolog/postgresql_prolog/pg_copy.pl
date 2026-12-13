@@ -8,6 +8,7 @@
 :- use_module(library(apply)).
 :- use_module(library(error)).
 :- use_module(library(postgresql_prolog/pg_async)).
+:- use_module(library(postgresql_prolog/pg_connection)).
 :- use_module(library(postgresql_prolog/pg_protocol)).
 :- use_module(library(postgresql_prolog/pg_session)).
 :- use_module(library(postgresql_prolog/pg_types)).
@@ -348,7 +349,3 @@ text_bytes(Text, Bytes) :-
     ->  atom_string(Text, String)
     ),
     string_bytes(String, Bytes, utf8).
-
-get_connection_stream(pg_conn(Stream, _, _, _, _, _), Stream).
-get_connection_stream(Stream, Stream) :-
-    is_stream(Stream).

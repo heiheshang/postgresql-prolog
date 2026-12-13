@@ -8,6 +8,7 @@
 :- use_module(library(apply)).
 :- use_module(library(lists)).
 :- use_module(library(error)).
+:- use_module(library(postgresql_prolog/pg_connection)).
 :- use_module(library(postgresql_prolog/pg_protocol)).
 :- use_module(library(postgresql_prolog/pg_session)).
 :- use_module(library(postgresql_prolog/pg_types)).
@@ -131,6 +132,3 @@ ensure_prepare_success(Msgs) :-
 handle_query_response(Msgs, Result) :-
     query_result_from_messages(Msgs, Result).
 
-get_connection_stream(pg_conn(Stream, _, _, _, _, _), Stream).
-get_connection_stream(Stream, Stream) :-
-    is_stream(Stream).
