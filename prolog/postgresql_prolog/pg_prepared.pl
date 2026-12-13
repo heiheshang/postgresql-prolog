@@ -106,18 +106,22 @@ encode_typed_param(OID, Value, text(Text)) :-
     type_encoder(OID, Value, Encoded),
     to_text(Encoded, Text).
 
-to_text(Text, Text) :-
-    string(Text).
-to_text(true, "true").
-to_text(false, "false").
+to_text(Value, Text) :-
+    string(Value),
+    !,
+    Text = Value.
+to_text(true, "true") :- !.
+to_text(false, "false") :- !.
 to_text(Atom, Text) :-
     atom(Atom),
+    !,
     atom_string(Atom, Text).
 to_text(Number, Text) :-
     number(Number),
+    !,
     term_string(Number, Text).
-to_text(Value, _) :-
-    type_error(text, Value).
+to_text(Value, Text) :-
+    format(string(Text), '~w', [Value]).
 
 ensure_prepare_success(Msgs) :-
     (   member(error-Bytes, Msgs)

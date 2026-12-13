@@ -123,9 +123,15 @@ encode_type(date, date(Year,Month,Day), Text) :-
     format(atom(Text), '~|~`0t~d~4+`-~|~`0t~d~2+`-~|~`0t~d~2+', [Year, Month, Day]).
 
 encode_type(uuid, UUID, Text) :-
-    (   atom(UUID) -> Text = UUID
-    ;   uuid_to_atom(UUID, Text)
-    ).
+    atom(UUID),
+    !,
+    Text = UUID.
+encode_type(uuid, UUID, Text) :-
+    string(UUID),
+    !,
+    Text = UUID.
+encode_type(uuid, UUID, Text) :-
+    uuid_to_atom(UUID, Text).
 
 encode_type(numeric, Term, Text) :-
     (   rational(Term, N, D)
