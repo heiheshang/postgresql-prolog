@@ -106,16 +106,16 @@ copy_text_response(copy_response{format: text, column_formats: ColumnFormats}) :
 copy_binary_response(copy_response{format: binary, column_formats: ColumnFormats}) :-
     forall(member(Format, ColumnFormats), Format == binary).
 
-binary_copy_chunks(TypeOids, Rows, [Header|Chunks]) :-
+binary_copy_chunks(TypeOids, Rows, Chunks) :-
     copy_binary_header(Header),
-    binary_copy_row_chunks(TypeOids, Rows, RowChunks),
     copy_binary_trailer(Trailer),
-    append(RowChunks, [Trailer], Chunks).
+    binary_copy_row_chunks(TypeOids, Rows, RowChunks, [Trailer]),
+    Chunks = [Header|RowChunks].
 
-binary_copy_row_chunks(_, [], []).
-binary_copy_row_chunks(TypeOids, [Row|Rows], [Chunk|Chunks]) :-
+binary_copy_row_chunks(_, [], Tail, Tail).
+binary_copy_row_chunks(TypeOids, [Row|Rows], [Chunk|Rest], Tail) :-
     binary_copy_row_chunk(TypeOids, Row, Chunk),
-    binary_copy_row_chunks(TypeOids, Rows, Chunks).
+    binary_copy_row_chunks(TypeOids, Rows, Rest, Tail).
 
 binary_copy_row_chunk(TypeOids, Row, Chunk) :-
     copy_row_values(Row, Values),
