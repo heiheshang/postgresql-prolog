@@ -28,6 +28,7 @@
     session_push_notification/3
 ]).
 
+:- use_module(library(assoc)).
 :- use_module(library(lists)).
 :- use_module(library(error)).
 :- use_module(library(postgresql_prolog/pg_async)).
@@ -61,21 +62,23 @@ pg_session_close(Stream) :-
 pg_session_new(Stream, Session) :-
     pg_session_new(Stream, '127.0.0.1', 5432, Session).
 
-pg_session_new(_Stream, Host, Port, session{
-    host: Host,
-    port: Port,
-    phase: ready,
-    backend_pid: 0,
-    cancel_secret: 0,
-    server_params: [],
-    tx_status: idle,
-    notice_handler: none,
-    notification_handler: none,
-    pending_notifications: [],
-    prepared_statements: [],
-    last_command_tag: none,
-    sync_required: false
-}).
+pg_session_new(_Stream, Host, Port, Session) :-
+    empty_assoc(EmptyPrepared),
+    Session = session{
+        host: Host,
+        port: Port,
+        phase: ready,
+        backend_pid: 0,
+        cancel_secret: 0,
+        server_params: [],
+        tx_status: idle,
+        notice_handler: none,
+        notification_handler: none,
+        pending_notifications: [],
+        prepared_statements: EmptyPrepared,
+        last_command_tag: none,
+        sync_required: false
+    }.
 
 pg_session_get(Stream, Session) :-
     session_state(Stream, Session),
@@ -213,14 +216,17 @@ session_pop_notification(Session0, Notification, Session1) :-
     Session1 = Session0.put(pending_notifications, Rest).
 
 session_store_prepared_statement(Session0, Name, ParamOids, Session1) :-
-    put_assoc_list(Name, ParamOids, Session0.prepared_statements, Prepared),
+    normalize_param_name(Name, Key),
+    put_assoc(Key, Session0.prepared_statements, ParamOids, Prepared),
     Session1 = Session0.put(prepared_statements, Prepared).
 
 session_prepared_statement(Session, Name, ParamOids) :-
-    memberchk(Name-ParamOids, Session.prepared_statements).
+    normalize_param_name(Name, Key),
+    get_assoc(Key, Session.prepared_statements, ParamOids).
 
 session_clear_prepared_statements(Session0, Session1) :-
-    Session1 = Session0.put(prepared_statements, []).
+    empty_assoc(Empty),
+    Session1 = Session0.put(prepared_statements, Empty).
 
 session_set_last_command_tag(Session0, Tag, Session1) :-
     Session1 = Session0.put(last_command_tag, Tag).
