@@ -113,11 +113,13 @@ pg_connect(Host:Port, Connection, Options) :-
     ->  throw(error(not_implemented(ssl), _))
     ;   true
     ),
-    setup_call_catcher_cleanup(
-        open_connection_stream(Host, Port, Stream),
+    open_connection_stream(Host, Port, Stream),
+    catch(
         init_connection(Stream, Host, Port, User, Pass, DB, Connection),
-        Catcher,
-        cleanup_failed_connect(Catcher, Stream)
+        Error,
+        (   cleanup_connection_stream(Stream),
+            throw(Error)
+        )
     ).
 
 pg_disconnect(Connection) :-
@@ -237,12 +239,6 @@ open_connection_stream(Host, Port, Stream) :-
     tcp_connect(Socket, Host:Port, Stream),
     set_stream(Stream, type(binary)),
     set_stream(Stream, encoding(octet)).
-
-cleanup_failed_connect(exit, _) :-
-    !.
-cleanup_failed_connect(_, Stream) :-
-    cleanup_connection_state(Stream),
-    close(Stream, [force(true)]).
 
 send_terminate_message(Stream) :-
     terminate_message(Msg),

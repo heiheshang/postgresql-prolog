@@ -23,18 +23,21 @@ It is intended for use by `pg.pl`, not as a standalone public API.
 
 pg_receive_auth(Stream, User, Pass) :-
     read_message(Stream, Msg),
-    (   Msg = auth-Bytes
-    ->  parse_authentication(Bytes, Method),
-        handle_auth_method(Stream, User, Method, Pass, Continue),
-        (   Continue == continue
-        ->  pg_receive_auth(Stream, User, Pass)
-        ;   true
-        )
-    ;   Msg = error-Bytes
-    ->  parse_error_fields(Bytes, Fields),
-        throw(error(connection_error(Fields), _))
-    ;   throw(error(unexpected_auth_message(Msg), _))
-    ).
+    receive_auth_message(Stream, User, Pass, Msg).
+
+receive_auth_message(Stream, User, Pass, auth-Bytes) :-
+    parse_authentication(Bytes, Method),
+    handle_auth_method(Stream, User, Method, Pass, Continue),
+    continue_auth(Continue, Stream, User, Pass).
+receive_auth_message(_, _, _, error-Bytes) :-
+    parse_error_fields(Bytes, Fields),
+    throw(error(connection_error(Fields), _)).
+receive_auth_message(_, _, _, Msg) :-
+    throw(error(unexpected_auth_message(Msg), _)).
+
+continue_auth(continue, Stream, User, Pass) :-
+    pg_receive_auth(Stream, User, Pass).
+continue_auth(done, _, _, _).
 
 handle_auth_method(_, _, ok, _, done) :- !.
 handle_auth_method(Stream, _, password, Pass, continue) :-
