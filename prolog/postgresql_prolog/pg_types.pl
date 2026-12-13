@@ -237,9 +237,7 @@ decode_type(date, Text, date(Y,Mo,D)) :-
     number_string(D, DS).
 
 decode_type(uuid, Text, UUID) :-
-    (   uuid(Text, UUID) -> true
-    ;   Text = UUID
-    ).
+    Text = UUID.
 
 decode_type(numeric, Text, Number) :-
     (   split_string(Text, "/", "", [NS, DS])
